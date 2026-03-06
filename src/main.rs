@@ -39,27 +39,29 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn validate_args(args: &CliArgs) -> anyhow::Result<()> {
+    let bin_dir = common::get_bin_dir()?;
+
     // Validate Windows-specific args
     #[cfg(target_os = "windows")]
     {
-        if args.sysmon_config.is_none() {
-            bail!("--sysmon-config is required on Windows");
-        }
-        let sysmon_config = args.sysmon_config.as_ref().unwrap();
+        let sysmon_config = args
+            .sysmon_config
+            .clone()
+            .unwrap_or_else(|| bin_dir.join("sysmon-config.xml"));
         if !sysmon_config.exists() {
             bail!(
-                "Sysmon config file not found: {}",
+                "Sysmon config file not found: {}. Provide --sysmon-config or place sysmon-config.xml next to the binary.",
                 sysmon_config.display()
             );
         }
 
         let winlogbeat_config = args
             .winlogbeat_config
-            .as_deref()
-            .unwrap_or(std::path::Path::new("winlogbeat.yml"));
+            .clone()
+            .unwrap_or_else(|| bin_dir.join("winlogbeat.yml"));
         if !winlogbeat_config.exists() {
             bail!(
-                "Winlogbeat config file not found: {}. Provide --winlogbeat-config or place winlogbeat.yml in the current directory.",
+                "Winlogbeat config file not found: {}. Provide --winlogbeat-config or place winlogbeat.yml next to the binary.",
                 winlogbeat_config.display()
             );
         }
@@ -81,26 +83,29 @@ fn validate_args(args: &CliArgs) -> anyhow::Result<()> {
     {
         let auditd_rules = args
             .auditd_rules
-            .as_deref()
-            .unwrap_or(std::path::Path::new("audit.rules"));
+            .clone()
+            .unwrap_or_else(|| bin_dir.join("audit.rules"));
         if !auditd_rules.exists() {
             bail!(
-                "Auditd rules file not found: {}. Provide --auditd-rules or place audit.rules in the current directory.",
+                "Auditd rules file not found: {}. Provide --auditd-rules or place audit.rules next to the binary.",
                 auditd_rules.display()
             );
         }
 
         let rsyslog_config = args
             .rsyslog_config
-            .as_deref()
-            .unwrap_or(std::path::Path::new("rsyslog-logster.conf"));
+            .clone()
+            .unwrap_or_else(|| bin_dir.join("rsyslog-logster.conf"));
         if !rsyslog_config.exists() {
             bail!(
-                "Rsyslog config file not found: {}. Provide --rsyslog-config or place rsyslog-logster.conf in the current directory.",
+                "Rsyslog config file not found: {}. Provide --rsyslog-config or place rsyslog-logster.conf next to the binary.",
                 rsyslog_config.display()
             );
         }
     }
+
+    // Suppress unused variable warning on unsupported platforms
+    let _ = &bin_dir;
 
     Ok(())
 }

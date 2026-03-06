@@ -149,6 +149,16 @@ pub fn copy_file(src: &Path, dest: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Get the directory where the binary is located.
+/// Used to resolve default config file paths relative to the binary.
+pub fn get_bin_dir() -> anyhow::Result<PathBuf> {
+    let exe = std::env::current_exe().context("Failed to determine executable path")?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("Failed to determine executable directory"))?;
+    Ok(dir.to_path_buf())
+}
+
 /// Get or create a working directory for temporary downloads.
 pub fn get_work_dir() -> anyhow::Result<PathBuf> {
     let dir = std::env::temp_dir().join("logster-sentinel");

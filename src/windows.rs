@@ -31,11 +31,13 @@ fn setup_sysmon(args: &CliArgs, work_dir: &PathBuf) -> anyhow::Result<()> {
     )
     .context("Failed to resolve Sysmon binary")?;
 
-    // Resolve sysmon config - required on Windows
+    // Resolve sysmon config - defaults to sysmon-config.xml next to binary
+    let bin_dir = common::get_bin_dir()?;
+    let default_sysmon_config = bin_dir.join("sysmon-config.xml");
     let sysmon_config = args
         .sysmon_config
         .as_deref()
-        .expect("--sysmon-config is required on Windows");
+        .unwrap_or(&default_sysmon_config);
 
     // Copy sysmon config to working directory
     let config_dest = work_dir.join("sysmon-config.xml");
@@ -85,8 +87,9 @@ fn setup_winlogbeat(args: &CliArgs, work_dir: &PathBuf) -> anyhow::Result<()> {
     )
     .context("Failed to extract Winlogbeat archive")?;
 
-    // Resolve winlogbeat config - defaults to ./winlogbeat.yml
-    let default_config = PathBuf::from("winlogbeat.yml");
+    // Resolve winlogbeat config - defaults to winlogbeat.yml next to binary
+    let bin_dir = common::get_bin_dir()?;
+    let default_config = bin_dir.join("winlogbeat.yml");
     let winlogbeat_config = args.winlogbeat_config.as_deref().unwrap_or(&default_config);
 
     // Copy winlogbeat.yml with broker replacement

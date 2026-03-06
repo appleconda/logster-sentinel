@@ -19,8 +19,9 @@ fn setup_auditd(args: &CliArgs) -> anyhow::Result<()> {
     // Install auditd if not present
     install_package_if_missing("auditd", &["auditd", "audit"])?;
 
-    // Resolve auditd rules file - defaults to ./audit.rules
-    let default_rules = PathBuf::from("audit.rules");
+    // Resolve auditd rules file - defaults to audit.rules next to binary
+    let bin_dir = common::get_bin_dir()?;
+    let default_rules = bin_dir.join("audit.rules");
     let rules_src = args.auditd_rules.as_deref().unwrap_or(&default_rules);
 
     // Copy rules to /etc/audit/rules.d/
@@ -45,8 +46,9 @@ fn setup_rsyslog(args: &CliArgs) -> anyhow::Result<()> {
     // Install rsyslog-kafka module
     install_package_if_missing_silent(&["rsyslog-kafka", "rsyslog-kafka"])?;
 
-    // Resolve rsyslog config - defaults to ./rsyslog-logster.conf
-    let default_config = PathBuf::from("rsyslog-logster.conf");
+    // Resolve rsyslog config - defaults to rsyslog-logster.conf next to binary
+    let bin_dir = common::get_bin_dir()?;
+    let default_config = bin_dir.join("rsyslog-logster.conf");
     let config_src = args.rsyslog_config.as_deref().unwrap_or(&default_config);
 
     // Copy config with broker address replacement

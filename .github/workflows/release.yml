@@ -17,10 +17,12 @@ jobs:
             os: ubuntu-latest
             artifact: logster-sentinel-windows-amd64
             binary: logster-sentinel.exe
+            scripts: "sysmon-config.xml winlogbeat.yml"
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             artifact: logster-sentinel-linux-amd64
             binary: logster-sentinel
+            scripts: "audit.rules monitor.sh"
 
     runs-on: ${{ matrix.os }}
 
@@ -43,6 +45,9 @@ jobs:
         run: |
           mkdir -p dist
           cp target/${{ matrix.target }}/release/${{ matrix.binary }} dist/
+          for f in ${{ matrix.scripts }}; do
+            cp scripts/$f dist/
+          done
           cd dist && tar czf ../${{ matrix.artifact }}.tar.gz *
 
       - name: Upload artifact
