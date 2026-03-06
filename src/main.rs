@@ -13,7 +13,7 @@ fn main() -> anyhow::Result<()> {
     env_logger::init();
     let args = CliArgs::parse();
 
-    log::info!("Logster Sentinel starting...");
+    log::info!("Logster Integrator starting...");
 
     // Check for elevated privileges
     common::check_privileges()?;
@@ -33,7 +33,7 @@ fn main() -> anyhow::Result<()> {
 
     #[cfg(any(target_os = "windows", target_os = "linux"))]
     {
-        log::info!("Logster Sentinel setup completed successfully.");
+        log::info!("Logster Integrator setup completed successfully.");
         Ok(())
     }
 }

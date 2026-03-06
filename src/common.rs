@@ -161,7 +161,7 @@ pub fn get_bin_dir() -> anyhow::Result<PathBuf> {
 
 /// Get or create a working directory for temporary downloads.
 pub fn get_work_dir() -> anyhow::Result<PathBuf> {
-    let dir = std::env::temp_dir().join("logster-sentinel");
+    let dir = std::env::temp_dir().join("logster-integrator");
     std::fs::create_dir_all(&dir)
         .with_context(|| format!("Failed to create work directory: {}", dir.display()))?;
     Ok(dir)

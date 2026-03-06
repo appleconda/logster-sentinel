@@ -15,13 +15,13 @@ jobs:
         include:
           - target: x86_64-pc-windows-gnu
             os: ubuntu-latest
-            artifact: logster-sentinel-windows-amd64
-            binary: logster-sentinel.exe
+            artifact: logster-integrator-windows-amd64
+            binary: logster-integrator.exe
             scripts: "sysmon-config.xml winlogbeat.yml"
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
-            artifact: logster-sentinel-linux-amd64
-            binary: logster-sentinel
+            artifact: logster-integrator-linux-amd64
+            binary: logster-integrator
             scripts: "audit.rules monitor.sh"
 
     runs-on: ${{ matrix.os }}

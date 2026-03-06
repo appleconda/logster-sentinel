@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "logster-sentinel",
+    name = "logster-integrator",
     version,
     about = "Automates endpoint setup for Logster security monitoring"
 )]
