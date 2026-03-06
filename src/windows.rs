@@ -19,6 +19,30 @@ pub fn run_windows_setup(args: &CliArgs) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Check if Sysmon is already installed by querying its service.
+fn is_sysmon_installed() -> bool {
+    common::run_command_quiet("sc", &["query", "Sysmon64"])
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+/// Check if a Windows service exists.
+fn is_service_installed(name: &str) -> bool {
+    common::run_command_quiet("sc", &["query", name])
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+/// Check if a Windows service is running.
+fn is_service_running(name: &str) -> bool {
+    common::run_command_quiet("sc", &["query", name])
+        .map(|o| {
+            let stdout = String::from_utf8_lossy(&o.stdout);
+            o.status.success() && stdout.contains("RUNNING")
+        })
+        .unwrap_or(false)
+}
+
 fn setup_sysmon(args: &CliArgs, work_dir: &PathBuf) -> anyhow::Result<()> {
     log::info!("=== Setting up Sysmon ===");
 
@@ -44,16 +68,28 @@ fn setup_sysmon(args: &CliArgs, work_dir: &PathBuf) -> anyhow::Result<()> {
     common::copy_file(sysmon_config, &config_dest)
         .context("Failed to copy sysmon config")?;
 
-    // Install Sysmon with the config
     let sysmon_path_str = sysmon_exe.to_string_lossy();
     let config_path_str = config_dest.to_string_lossy();
-    common::run_command(
-        &sysmon_path_str,
-        &["-accepteula", "-i", &config_path_str],
-    )
-    .context("Failed to install Sysmon")?;
 
-    log::info!("Sysmon installed successfully.");
+    if is_sysmon_installed() {
+        // Sysmon already installed — update the config
+        log::info!("Sysmon is already installed. Updating configuration...");
+        common::run_command(
+            &sysmon_path_str,
+            &["-c", &config_path_str],
+        )
+        .context("Failed to update Sysmon configuration")?;
+        log::info!("Sysmon configuration updated successfully.");
+    } else {
+        // Fresh install
+        common::run_command(
+            &sysmon_path_str,
+            &["-accepteula", "-i", &config_path_str],
+        )
+        .context("Failed to install Sysmon")?;
+        log::info!("Sysmon installed successfully.");
+    }
+
     Ok(())
 }
 
@@ -97,15 +133,25 @@ fn setup_winlogbeat(args: &CliArgs, work_dir: &PathBuf) -> anyhow::Result<()> {
     common::copy_config_with_broker_replace(winlogbeat_config, &config_dest, &args.kafka_brokers)
         .context("Failed to copy winlogbeat config")?;
 
-    // Install Winlogbeat as a Windows service
     let winlogbeat_exe = find_winlogbeat_dir()?.join("winlogbeat.exe");
     let exe_str = winlogbeat_exe.to_string_lossy();
-    common::run_command(&exe_str, &["install"])
-        .context("Failed to install Winlogbeat service")?;
 
-    // Start the Winlogbeat service
-    common::run_command("sc", &["start", "winlogbeat"])
-        .context("Failed to start Winlogbeat service")?;
+    if is_service_installed("winlogbeat") {
+        // Service already exists — stop it, then restart with new config
+        log::info!("Winlogbeat service already exists. Restarting with updated config...");
+        if is_service_running("winlogbeat") {
+            common::run_command("sc", &["stop", "winlogbeat"])
+                .context("Failed to stop Winlogbeat service")?;
+        }
+        common::run_command("sc", &["start", "winlogbeat"])
+            .context("Failed to start Winlogbeat service")?;
+    } else {
+        // Fresh install
+        common::run_command(&exe_str, &["install"])
+            .context("Failed to install Winlogbeat service")?;
+        common::run_command("sc", &["start", "winlogbeat"])
+            .context("Failed to start Winlogbeat service")?;
+    }
 
     log::info!("Winlogbeat installed and started successfully.");
     Ok(())

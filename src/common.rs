@@ -118,6 +118,19 @@ pub fn run_command(cmd: &str, args: &[&str]) -> anyhow::Result<std::process::Out
     Ok(output)
 }
 
+/// Run an external command, returning the output regardless of exit status.
+/// Does not fail on non-zero exit code — caller decides how to handle it.
+pub fn run_command_quiet(cmd: &str, args: &[&str]) -> anyhow::Result<std::process::Output> {
+    log::debug!("Running (quiet): {} {}", cmd, args.join(" "));
+
+    let output = Command::new(cmd)
+        .args(args)
+        .output()
+        .with_context(|| format!("Failed to execute: {} {}", cmd, args.join(" ")))?;
+
+    Ok(output)
+}
+
 /// Copy a config file from `src` to `dest`, optionally replacing `{{KAFKA_BROKERS}}` placeholder.
 pub fn copy_config_with_broker_replace(
     src: &Path,
